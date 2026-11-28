@@ -12,6 +12,10 @@ class OrderResource extends JsonResource
         return [
             'id'           => $this->id,
             'order_number' => $this->order_number,
+
+            'source'       => $this->source->value,
+            'source_label' => $this->source->label(),
+
             'status'       => $this->status->value,
             'status_label' => $this->status->label(),
             'status_color' => $this->status->color(),
@@ -31,9 +35,15 @@ class OrderResource extends JsonResource
                 ];
             }),
 
-            'amount'       => $this->formatted_amount,
+            // PAGO
+            'amount'               => $this->formatted_amount,
+            'payment_method'       => $this->payment_method?->value,
+            'payment_method_label' => $this->payment_method?->label(),
+
+            // FECHAS
             'created_at'   => $this->created_at->toISOString(),
             'paid_at'      => $this->paid_at?->toISOString(),
+            'cancelled_at' => $this->cancelled_at?->toISOString(),
         ];
     }
 }

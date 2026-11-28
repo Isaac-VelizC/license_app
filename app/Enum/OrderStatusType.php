@@ -7,6 +7,7 @@ enum OrderStatusType: string
     case PENDING = 'pending';
     case PAID = 'paid';
     case EXPIRED = 'expired';
+    case CANCELLED = 'cancelled';
     case REFUNDED = 'refunded';
 
     public function label(): string
@@ -15,6 +16,7 @@ enum OrderStatusType: string
             self::PENDING => 'Pendiente',
             self::PAID => 'Pagado',
             self::EXPIRED => 'Expirado',
+            self::CANCELLED => 'Cancelado',
             self::REFUNDED => 'Reembolsado',
         };
     }
@@ -24,7 +26,7 @@ enum OrderStatusType: string
         return match ($this) {
             self::PENDING => 'success',
             self::PAID => 'warning',
-            self::EXPIRED, self::REFUNDED => 'danger',
+            self::CANCELLED, self::EXPIRED, self::REFUNDED => 'danger',
         };
     }
 

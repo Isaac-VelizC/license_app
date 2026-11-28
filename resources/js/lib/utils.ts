@@ -1,14 +1,14 @@
-import type { InertiaLinkProps } from '@inertiajs/react';
-import { clsx } from 'clsx';
-import type { ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import type { InertiaLinkProps } from "@inertiajs/react";
+import { clsx } from "clsx";
+import type { ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
 
-export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
-    return typeof url === 'string' ? url : url.url;
+export function toUrl(url: NonNullable<InertiaLinkProps["href"]>): string {
+    return typeof url === "string" ? url : url.url;
 }
 
 export function truncateValue(
@@ -16,7 +16,7 @@ export function truncateValue(
     length: number,
 ) {
     if (!value) {
-        return '—';
+        return "—";
     }
 
     return value.length > length ? `${value.slice(0, length)}...` : value;
@@ -31,20 +31,20 @@ export function truncateValue(
  */
 export function formatDate(
     dateString: string | null | undefined,
-    locale: string = 'es-BO',
+    locale: string = "es-BO",
 ): string {
-    if (!dateString) return '—';
+    if (!dateString) return "—";
 
     const date = new Date(dateString);
 
     if (Number.isNaN(date.getTime())) {
-        return '—';
+        return "—";
     }
 
     return date.toLocaleDateString(locale, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
     });
 }
 
@@ -54,21 +54,35 @@ export function formatDate(
  */
 export function formatDateTime(
     dateString: string | null | undefined,
-    locale: string = 'es-BO',
+    locale: string = "es-BO",
 ): string {
-    if (!dateString) return '—';
+    if (!dateString) return "—";
 
     const date = new Date(dateString);
 
     if (Number.isNaN(date.getTime())) {
-        return '—';
+        return "—";
     }
 
     return date.toLocaleString(locale, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
     });
+}
+
+export function getLocalDateTime(): string {
+    const date = new Date();
+
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+
+    return date.toISOString().slice(0, 16);
+}
+
+export function toCents(value: string): number {
+    const [integer = "0", decimal = ""] = value.split(".");
+
+    return Number(integer || "0") * 100 + Number(decimal.padEnd(2, "0"));
 }

@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use App\Enum\OrderSourceType;
 use App\Enum\OrderStatusType;
+use App\Enum\PaymentMethodType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'order_number',
+    'source',
+
     'client_id',
     'plan_id',
     'product_version_id',
@@ -19,19 +24,30 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'amount_cents',
     'currency',
     'status',
+
+    'payment_method',
     'payment_reference',
     'payment_proof_path',
     'paid_at',
+
     'expires_at',
+    'notes',
+
+    'cancelled_by',
+    'cancelled_at',
+    'cancelled_reason',
 ])]
 class Order extends Model
 {
     use HasFactory;
 
     protected $casts = [
-        'status'     => OrderStatusType::class,
-        'paid_at'    => 'datetime',
-        'expires_at' => 'datetime',
+        'source'         => OrderSourceType::class,
+        'status'         => OrderStatusType::class,
+        'payment_method' => PaymentMethodType::class,
+        'paid_at'        => 'datetime',
+        'expires_at'     => 'datetime',
+        'cancelled_at'   => 'datetime',
     ];
 
     /**
@@ -70,6 +86,15 @@ class Order extends Model
         return number_format($this->amount_cents / 100, 2) . ' ' . $this->currency;
     }
 
+    public function getWhatsappLinkAttribute(): string
+    {
+        $message = "Hola, envío comprobante de mi orden {$this->order_number}";
+
+        return 'https://wa.me/'
+            . config('services.whatsapp.support_number')
+            . '?text=' . urlencode($message);
+    }
+
     /**
      * HELPERS
      */
@@ -78,12 +103,89 @@ class Order extends Model
         return $this->status === OrderStatusType::PAID;
     }
 
-    public function getWhatsappLinkAttribute(): string
+    public function isPending(): bool
     {
-        $message = "Hola, envío comprobante de mi orden {$this->order_number}";
+        return $this->status === OrderStatusType::PENDING;
+    }
 
-        return 'https://wa.me/'
-            . config('services.whatsapp.support_number')
-            . '?text=' . urlencode($message);
+    public function isExpired(): bool
+    {
+        return $this->status === OrderStatusType::EXPIRED;
+    }
+
+    public function isRefunded(): bool
+    {
+        return $this->status === OrderStatusType::REFUNDED;
+    }
+
+    public function isManual(): bool
+    {
+        return $this->source === OrderSourceType::MANUAL;
+    }
+
+    public function isWeb(): bool
+    {
+        return $this->source === OrderSourceType::WEB;
+    }
+
+    public function hasLicense(): bool
+    {
+        return $this->license_id !== null;
+    }
+
+    public function isFulfilled(): bool
+    {
+        return $this->isPaid() && $this->hasLicense();
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === OrderStatusType::CANCELLED;
+    }
+
+    public function canBeCancelled(): bool
+    {
+        return in_array($this->status, [
+            OrderStatusType::PENDING,
+            OrderStatusType::PAID,
+        ], true);
+    }
+
+    /** SCOPES */
+    public function scopeManual(Builder $query): Builder
+    {
+        return $query->where(
+            'source',
+            OrderSourceType::MANUAL->value
+        );
+    }
+
+    public function scopeWeb(Builder $query): Builder
+    {
+        return $query->where(
+            'source',
+            OrderSourceType::WEB->value
+        );
+    }
+
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->where(
+            'status',
+            OrderStatusType::PAID->value
+        );
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where(
+            'status',
+            OrderStatusType::PENDING->value
+        );
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Helper;
 
-use App\Http\Resources\AppResource;
 use App\Models\{Client, App, Plan};
 use Illuminate\Support\Facades\Cache;
 
@@ -18,7 +17,7 @@ class CacheHelper
             self::CLIENTS_CACHE_KEY,
             now()->addHours(self::CACHE_TTL_HOURS),
             fn() => Client::query()
-                ->select('id', 'name', 'company_name')
+                ->select('id', 'name', 'company_name', 'email', 'phone')
                 ->orderBy('name')
                 ->get()
                 ->toArray()
@@ -38,30 +37,44 @@ class CacheHelper
             function () {
                 $apps = App::query()
                     ->where('is_active', true)
-                    ->with(['plans' => fn($q) => $q->where('is_active', true)->latest()])
+                    ->with([
+                        'plans' => fn($q) => $q
+                            ->where('is_active', true)
+                            ->with('productVersion:id,version')
+                            ->latest(),
+                    ])
                     ->orderBy('name')
                     ->get();
 
                 return $apps->map(fn(App $app) => [
-                    'id'          => $app->id,
-                    'name'        => $app->name,
-                    'slug'        => $app->slug,
-                    'is_active'   => $app->is_active,
-                    'plans'       => $app->plans->map(fn(Plan $plan) => [
-                        'id'              => $plan->id,
-                        'app_id'          => $plan->app_id,
-                        'name'            => $plan->name,
-                        'price_cents'     => $plan->price_cents,
-                        'formatted_price' => $plan->formatted_price,
-                        'currency'        => $plan->currency,
-                        'duration_days'   => $plan->duration_days,
-                        'is_lifetime'     => $plan->isLifetime(),
-                        'is_trial'        => $plan->is_trial,
-                        'is_free'         => $plan->isFree(),
-                        'max_devices'     => $plan->max_devices,
-                        'stripe_price_id' => $plan->stripe_price_id,
-                        'is_active'       => $plan->is_active,
+                    'id'        => $app->id,
+                    'name'      => $app->name,
+                    'slug'      => $app->slug,
+                    'is_active' => $app->is_active,
+
+                    'plans' => $app->plans->map(fn(Plan $plan) => [
+                        'id'                 => $plan->id,
+                        'app_id'             => $plan->app_id,
+                        'name'               => $plan->name,
+                        'price_cents'        => $plan->price_cents,
+                        'formatted_price'    => $plan->formatted_price,
+                        'currency'           => $plan->currency,
+                        'duration_days'      => $plan->duration_days,
+                        'is_lifetime'        => $plan->isLifetime(),
+                        'is_trial'           => $plan->is_trial,
+                        'is_free'            => $plan->isFree(),
+                        'max_devices'        => $plan->max_devices,
+                        'stripe_price_id'    => $plan->stripe_price_id,
+                        'is_active'          => $plan->is_active,
+                        'product_version_id' => $plan->product_version_id,
+
+                        'product_version' => $plan->productVersion ? [
+                            'id'             => $plan->productVersion->id,
+                            'version' => $plan->productVersion->version,
+                        ] : null,
+
                     ])->values()->all(),
+
                 ])->values()->all();
             }
         );

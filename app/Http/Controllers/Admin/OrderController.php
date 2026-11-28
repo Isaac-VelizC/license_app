@@ -2,43 +2,129 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enum\OrderStatusType;
+use App\Enum\{OrderSourceType, OrderStatusType, PaymentMethodType};
+use App\Helper\CacheHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CancelOrderRequest;
 use App\Http\Requests\Admin\MarkOrderAsPaidRequest;
+use App\Http\Requests\Admin\StoreManualOrderRequest;
 use App\Http\Resources\OrderDetailResource;
 use App\Http\Resources\OrderResource;
-use App\Models\Order;
-use App\Services\OrderService;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use App\Models\{App, Order};
+use App\Services\{ManualSaleService, OrderService};
+use Illuminate\Http\{RedirectResponse, Request};
 use Inertia\{Inertia, Response};
 
 class OrderController extends Controller
 {
     public function index(Request $request): Response
     {
-        $status = $request->string('status')->value() ?: null;
+        $status = OrderStatusType::tryFrom(
+            $request->string('status')->value()
+        );
+
+        $source = OrderSourceType::tryFrom(
+            $request->string('source')->value()
+        );
+
+        $paymentMethod = PaymentMethodType::tryFrom(
+            $request->string('payment_method')->value()
+        );
+
+        $appId = $request->integer('app_id') ?: null;
 
         $orders = Order::query()
             ->with(['client', 'plan'])
-            ->when($status, fn($query) => $query->where('status', $status))
+            ->when(
+                $status,
+                fn($query) =>
+                $query->where('status', $status->value)
+            )
+            ->when(
+                $source,
+                fn($query) =>
+                $query->where('source', $source->value)
+            )
+            ->when(
+                $paymentMethod,
+                fn($query) =>
+                $query->where('payment_method', $paymentMethod->value)
+            )
+
+            ->when(
+                $appId,
+                fn($query) =>
+                $query->whereHas(
+                    'plan',
+                    fn($q) =>
+                    $q->where('app_id', $appId)
+                )
+            )
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
         return Inertia::render('admin/orders/orders-page', [
-            'orders'        => OrderResource::collection($orders),
-            'filters'       => ['status' => $status],
-            'statuses'      => fn() => OrderStatusType::getOptions()
+            'orders' => OrderResource::collection($orders),
+
+            'filters' => [
+                'status'         => $status?->value,
+                'source'         => $source?->value,
+                'payment_method' => $paymentMethod?->value,
+                'app_id'         => $appId ? (string) $appId : null,
+            ],
+
+            'statuses' => fn() => OrderStatusType::getOptions(),
+
+            'sources' => fn() => OrderSourceType::getOptions(),
+
+            'paymentMethods' => fn() => PaymentMethodType::getOptions(),
+
+            'apps' => fn() => App::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('admin/orders/order-create', [
+            'apps' => fn() => CacheHelper::apps(),
+            'clients' => fn() => CacheHelper::clients(),
+            'paymentMethods' => fn() => PaymentMethodType::getOptions(),
+        ]);
+    }
+
+    public function store(
+        StoreManualOrderRequest $request,
+        ManualSaleService $service
+    ): RedirectResponse {
+        $order = $service->execute(
+            data: $request->validated(),
+            admin: $request->user()
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('La venta fue registrada y la licencia generada correctamente.')]);
+
+        return redirect()->route('admin.order.show', $order);
     }
 
     public function show(Order $order): Response
     {
+        $order->load([
+            'client',
+            'plan',
+            'productVersion.app',
+
+            'license' => fn($query) => $query
+                ->withExists('activations'),
+
+            'verifiedBy',
+            'cancelledBy',
+        ]);
+
         return Inertia::render('admin/orders/order-detail', [
-            'order' => new OrderDetailResource(
-                $order->load(['client', 'plan', 'license', 'verifiedBy'])
-            )
+            'order' => new OrderDetailResource($order),
         ]);
     }
 
@@ -58,5 +144,18 @@ class OrderController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Orden marcada como pagada y licencia generada.')]);
 
         return back();
+    }
+
+    public function cancel(CancelOrderRequest $request, Order $order, ManualSaleService $service): RedirectResponse
+    {
+        $service->executeRevoke(
+            order: $order,
+            admin: $request->user(),
+            reason: $request->validated('reason')
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('La venta fue cancelada correctamente.')]);
+
+        return redirect()->route('admin.order.index');
     }
 }

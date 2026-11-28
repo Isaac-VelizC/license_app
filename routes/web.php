@@ -29,9 +29,18 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::resource('clients', ClientController::class)->except(['create', 'edit']);
 
     // Pedidos
-    Route::get('orders', [OrderController::class, 'index'])->name('order.index');
-    Route::get('orders/{order}', [OrderController::class, 'show'])->name('order.show');
-    Route::post('orders/{order}/mark-as-paid', [OrderController::class, 'markAsPaid'])->name('order.mark-as-paid');
+    Route::controller(OrderController::class)
+        ->prefix('orders')
+        ->name('order.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{order}', 'show')->name('show');
+            Route::post('/{order}/mark-as-paid', 'markAsPaid')->name('mark-as-paid');
+            Route::post('/{order}/cancel', 'cancel')->name('cancel');
+        });
+
 
     // Licenses
     Route::get('licenses', [LicenseController::class, 'index'])->name('licenses.index');

@@ -33,7 +33,7 @@ class LicenseService
                 'starts_at' => $startsAt,
                 'expires_at' => $startsAt->copy()->addDays($trialPlan->duration_days),
                 'max_devices' => $trialPlan->max_devices,
-                'updates_until_version' => $trialPlan->productVersion?->version_number,
+                'updates_until_version' => $trialPlan->productVersion?->version,
             ]);
 
             $activation = $license->activations()->create([
@@ -84,7 +84,7 @@ class LicenseService
                 'starts_at'   => $startsAt,
                 'expires_at'  => $plan->duration_days ? $startsAt->copy()->addDays($plan->duration_days) : null,
                 'max_devices' => $plan->max_devices,
-                'updates_until_version' => $plan->productVersion?->version_number,
+                'updates_until_version' => $plan->productVersion?->version,
             ]);
 
             LicenseLog::record($license, 'issued', meta: array_filter([
@@ -150,17 +150,24 @@ class LicenseService
 
     public function revoke(License $license, string $reason): void
     {
-        if ($license->status === LicenseStatusType::REVOKED) {
-            throw new \InvalidArgumentException(__('La licencia ya está revocada.'));
-        }
+        DB::transaction(function () use ($license, $reason) {
 
-        $license->update([
-            'status'         => LicenseStatusType::REVOKED,
-            'revoked_at'     => now(),
-            'revoked_reason' => $reason,
-        ]);
+            $license = License::query()->lockForUpdate()->findOrFail($license->id);
 
-        LicenseLog::record($license, 'revoked', meta: ['reason' => $reason]);
+            if ($license->status === LicenseStatusType::REVOKED) {
+                throw new \InvalidArgumentException(
+                    __('La licencia ya está revocada.')
+                );
+            }
+
+            $license->update([
+                'status'         => LicenseStatusType::REVOKED,
+                'revoked_at'     => now(),
+                'revoked_reason' => $reason,
+            ]);
+
+            LicenseLog::record($license, 'revoked', meta: ['reason' => $reason]);
+        });
     }
 
     public function reactivate(License $license): void

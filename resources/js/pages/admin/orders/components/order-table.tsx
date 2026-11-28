@@ -1,12 +1,12 @@
-import { CalendarDays, Hash, Mail, PackageCheck } from 'lucide-react';
+import { CalendarDays, EyeIcon, Hash, Mail, PackageCheck } from 'lucide-react';
+import { Link } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { Column, DataTable } from '@/components/datatable';
 import { Badge, Button } from '@/components/ui';
 import { formatDateTime } from '@/lib/utils';
 import { show } from '@/routes/admin/order';
-import type { OrderEntity } from '@/types/admin/order.contract';
-import { Link } from '@inertiajs/react';
 import clients from '@/routes/admin/clients';
+import type { OrderEntity } from '@/types/admin/order.contract';
 
 interface OrdersTableProps {
     orders: OrderEntity[];
@@ -90,7 +90,7 @@ const OrdersTable = ({ orders, onClearFilter }: OrdersTableProps) => {
                 cell: (order) => (
                     <a href={show(order.id).url}>
                         <Button variant="ghost" size="sm" color="info">
-                            Ver detalle
+                            <EyeIcon />
                         </Button>
                     </a>
                 ),
