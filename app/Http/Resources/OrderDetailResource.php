@@ -127,14 +127,20 @@ class OrderDetailResource extends JsonResource
             // ACCIONES DISPONIBLES
             'can_cancel' => $this->canCancelOrder($request),
             'can_mark_as_paid' => $this->isPending(),
+
+            // COMPROBANTE COMERCIAL
+            'receipt' => $this->whenLoaded(
+                'receipt',
+                fn() => new ReceiptResource($this->receipt)
+            ),
         ];
     }
 
     private function canCancelOrder(Request $request): bool
     {
-        if (!$request->user()?->can('cancel', $this->resource)) {
+        /*if (!$request->user()?->can('cancel', $this->resource)) {
             return false;
-        }
+        }*/
 
         if (!$this->resource->canBeCancelled()) {
             return false;

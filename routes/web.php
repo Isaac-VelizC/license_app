@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{AppController, ClientController, DashboardController, LegalAcceptanceController, LegalDocumentController, LicenseController, LicenseLogController, OrderController, PlanController, ProductVersionController};
+use App\Http\Controllers\Admin\{AppController, ClientController, DashboardController, LegalAcceptanceController, LegalDocumentController, LicenseController, LicenseLogController, OrderController, PlanController, ProductVersionController, ReceiptController};
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin/dashboard')->name('home');
@@ -39,6 +39,14 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
             Route::get('/{order}', 'show')->name('show');
             Route::post('/{order}/mark-as-paid', 'markAsPaid')->name('mark-as-paid');
             Route::post('/{order}/cancel', 'cancel')->name('cancel');
+        });
+
+    Route::controller(ReceiptController::class)
+        ->prefix('receipts')
+        ->name('receipt.')
+        ->group(function () {
+            Route::get('/{receipt}/download', 'download')
+                ->name('download');
         });
 
 

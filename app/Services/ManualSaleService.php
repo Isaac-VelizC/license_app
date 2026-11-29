@@ -8,6 +8,7 @@ use App\Enum\OrderStatusType;
 use App\Enum\PaymentMethodType;
 use App\Helper\CacheHelper;
 use App\Models\{Client, License, User, Order, Plan};
+use App\Services\Receipts\ReceiptService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
@@ -15,7 +16,8 @@ use Illuminate\Support\Str;
 class ManualSaleService
 {
     public function __construct(
-        private readonly LicenseService $licenseService
+        private readonly LicenseService $licenseService,
+        private readonly ReceiptService $receiptService
     ) {}
 
     public function execute(array $data, User $admin): Order
@@ -46,12 +48,18 @@ class ManualSaleService
                 'license_id' => $license->id,
             ]);
 
+            $this->receiptService->issue(
+                order: $order,
+                admin: $admin
+            );
+
             return $order->load([
                 'client',
                 'plan',
                 'productVersion',
                 'license',
                 'verifiedBy',
+                'receipt',
             ]);
         }, 3);
     }
@@ -181,6 +189,12 @@ class ManualSaleService
                 'cancelled_reason' => $reason,
             ]);
 
+            $this->receiptService->void(
+                order: $order,
+                admin: $admin,
+                reason: $reason
+            );
+
             return $order->load([
                 'client',
                 'plan',
@@ -188,6 +202,7 @@ class ManualSaleService
                 'license',
                 'verifiedBy',
                 'cancelledBy',
+                'receipt'
             ]);
         }, 3);
     }

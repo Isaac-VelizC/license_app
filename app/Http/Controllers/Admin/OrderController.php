@@ -121,6 +121,8 @@ class OrderController extends Controller
 
             'verifiedBy',
             'cancelledBy',
+
+            'receipt'
         ]);
 
         return Inertia::render('admin/orders/order-detail', [
@@ -151,7 +153,7 @@ class OrderController extends Controller
         $service->executeRevoke(
             order: $order,
             admin: $request->user(),
-            reason: $request->validated('reason')
+            reason: $request->validated('cancelled_reason')
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('La venta fue cancelada correctamente.')]);

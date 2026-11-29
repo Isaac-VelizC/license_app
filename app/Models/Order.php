@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'order_number',
@@ -76,6 +77,11 @@ class Order extends Model
     public function license(): BelongsTo
     {
         return $this->belongsTo(License::class);
+    }
+
+    public function receipt(): HasOne
+    {
+        return $this->hasOne(Receipt::class);
     }
 
     /**
@@ -154,6 +160,23 @@ class Order extends Model
             OrderStatusType::PENDING,
             OrderStatusType::PAID,
         ], true);
+    }
+
+    public function hasReceipt(): bool
+    {
+        if ($this->relationLoaded('receipt')) {
+            return $this->receipt !== null;
+        }
+
+        return $this->receipt()->exists();
+    }
+
+    public function canIssueReceipt(): bool
+    {
+        return $this->isPaid()
+            && $this->paid_at !== null
+            && $this->license_id !== null
+            && !$this->hasReceipt();
     }
 
     /** SCOPES */

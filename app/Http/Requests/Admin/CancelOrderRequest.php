@@ -13,11 +13,11 @@ class CancelOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $reason = $this->input('reason');
+        $reason = $this->input('cancelled_reason');
 
         if (is_string($reason)) {
             $this->merge([
-                'reason' => trim($reason),
+                'cancelled_reason' => trim($reason),
             ]);
         }
     }
@@ -25,7 +25,7 @@ class CancelOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => [
+            'cancelled_reason' => [
                 'required',
                 'string',
                 'min:5',
@@ -37,13 +37,13 @@ class CancelOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.required' =>
+            'cancelled_reason.required' =>
                 __('Debes proporcionar el motivo de la cancelación.'),
 
-            'reason.min' =>
+            'cancelled_reason.min' =>
                 __('El motivo debe contener al menos 5 caracteres.'),
 
-            'reason.max' =>
+            'cancelled_reason.max' =>
                 __('El motivo no puede superar los 1000 caracteres.'),
         ];
     }
@@ -51,7 +51,7 @@ class CancelOrderRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'reason' => __('motivo de cancelación'),
+            'cancelled_reason' => __('motivo de cancelación'),
         ];
     }
 }

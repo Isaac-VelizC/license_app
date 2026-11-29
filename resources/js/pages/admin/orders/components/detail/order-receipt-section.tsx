@@ -75,6 +75,14 @@ export default function OrderReceiptSection({
                 </div>
             )}
 
+            {receipt?.voided_reason && (
+                <InfoItem label="Motivo de anulación">
+                    <p className="whitespace-pre-wrap">
+                        {receipt.voided_reason}
+                    </p>
+                </InfoItem>
+            )}
+
             <p className="text-xs leading-relaxed text-muted-foreground">
                 Documento comercial de respaldo. No sustituye una factura
                 fiscal.

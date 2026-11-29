@@ -175,7 +175,7 @@ export default function PlanFormPage({
                                     {/* Precio */}
                                     <div className="space-y-1.5">
                                         <Label htmlFor="plan-price">
-                                            Precio (USD)
+                                            Precio (BOB)
                                         </Label>
                                         <Input
                                             id="plan-price"

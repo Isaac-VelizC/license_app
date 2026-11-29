@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('qr_image_url')->nullable();
             $table->unsignedInteger('price_cents')->default(0); // 49900 = $499.00
-            $table->char('currency', 3)->default('USD');          // ← de una vez, ver nota abajo
+            $table->char('currency', 3)->default('BOB');
             $table->integer('duration_days')->nullable();
             $table->integer('max_devices')->default(1);
             $table->string('updates_until_version', 50)->nullable();

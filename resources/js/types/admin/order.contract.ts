@@ -11,9 +11,20 @@ export type ISODateString = string;
 export type OrderReceiptSummary = {
     id: number;
     receipt_number: string;
+    
     status: ReceiptStatus;
+    status_label: string;
+    status_color: BadgeColor;
+
+    amount: string;
+    amount_cents: number;
+    currency: string;
+
     issued_at: ISODateString;
+
     voided_at: ISODateString | null;
+    voided_reason: string | null;
+
     download_url: string | null;
 };
 
@@ -136,7 +147,7 @@ export type OrderDetailEntity = {
     can_cancel: boolean;
     can_mark_as_paid: boolean;
 
-    receipt?: OrderReceiptSummary | null;
+    receipt: OrderReceiptSummary | null;
 };
 
 export interface OrderCreateForm {

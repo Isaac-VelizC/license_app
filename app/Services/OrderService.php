@@ -6,11 +6,16 @@ use App\Enum\LicenseStatusType;
 use App\Enum\OrderStatusType;
 use App\Events\OrderPaid;
 use App\Models\{Client, License, LicenseLog, Order, Plan, User};
+use App\Services\Receipts\ReceiptService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class OrderService
 {
+    public function __construct(
+        private readonly ReceiptService $receiptService
+    ) {}
+
     private const PENDING_EXPIRATION_HOURS = 48;
 
     public function createFromPurchase(Plan $plan, array $customer): Order
@@ -76,6 +81,11 @@ class OrderService
                 'payment_reference' => $paymentReference ?? $order->payment_reference,
                 'license_id'        => $license->id,
             ]);
+
+            $this->receiptService->issue(
+                order: $order,
+                admin: $verifier
+            );
 
             return $order->fresh(['client', 'plan', 'license']);
         });
