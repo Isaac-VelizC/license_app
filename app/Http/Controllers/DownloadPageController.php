@@ -9,7 +9,7 @@ class DownloadPageController extends Controller
     public function heysak()
     {
         // Busca la app por slug; 404 si no existe
-        $app = App::where('slug', 'invoicemaster')->firstOrFail();
+        $app = App::where('slug', 'heysak')->firstOrFail();
 
         // Última versión disponible que tenga archivo
         $version = ProductVersion::query()

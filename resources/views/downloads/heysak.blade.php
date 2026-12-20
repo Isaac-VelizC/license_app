@@ -76,7 +76,7 @@ $hasInstaller = $version && $version->file_path;
 
                     @if ($hasInstaller)
 
-                    <a href="{{ route('download-installer', ['app' => 'invoicemaster']) }}"
+                    <a href="{{ route('download-installer', ['app' => 'heysak']) }}"
                         class="group flex w-full items-center justify-center gap-3 rounded-xl bg-[#F99616] px-6 py-4 text-base font-bold text-[#132743] shadow-lg shadow-[#F99616]/30 transition hover:bg-[#e68a0f] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#F99616]/40">
 
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
