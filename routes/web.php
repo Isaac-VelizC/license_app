@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\{AppController, ClientController, DashboardController, LegalAcceptanceController, LegalDocumentController, LicenseController, LicenseLogController, OrderController, PlanController, ProductVersionController, ReceiptController};
+use App\Http\Controllers\DownloadPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin/dashboard')->name('home');
@@ -78,5 +79,8 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
 
     Route::get('/legal-acceptances', [LegalAcceptanceController::class, 'index'])->name('legal-acceptances.index');
 });
+
+Route::get('/descargar/heysak', [DownloadPageController::class, 'heysak'])->name('downloads.heysak');
+Route::get('{app:slug}/download-installer', [OrderController::class, 'downloadInstaller'])->name('download-installer')->middleware('throttle:downloads');
 
 require __DIR__ . '/settings.php';

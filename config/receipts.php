@@ -14,7 +14,7 @@ return [
     'issuer' => [
         'name' => env(
             'RECEIPT_ISSUER_NAME',
-            'aisak.labs'
+            'AisakLabs'
         ),
 
         'legal_name' => env(

@@ -28,8 +28,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('apps/{app:slug}')->group(function () {
         Route::get('plans', [OrderApiController::class, 'index']);
 
-        Route::get('download/trial', [OrderApiController::class, 'downloadTrial'])
-            ->middleware('throttle:downloads');
+        // Route::get('download/trial', [OrderApiController::class, 'downloadTrial'])->middleware('throttle:downloads');
     });
 
     Route::get('plans/{plan}', [OrderApiController::class, 'getPlan']);

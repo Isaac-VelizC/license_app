@@ -32,7 +32,7 @@ class ProductVersion extends Model
     {
         return $this->belongsTo(App::class);
     }
-    
+
     public function plans(): HasMany
     {
         return $this->hasMany(Plan::class);
@@ -59,6 +59,16 @@ class ProductVersion extends Model
     public function scopeReleased(Builder $query): Builder
     {
         return $query->whereNotNull('released_at');
+    }
+
+    public function scopeAvailable(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->where(function (Builder $q) {
+                $q->whereNull('released_at')
+                    ->orWhere('released_at', '<=', now());
+            });
     }
 
     /**

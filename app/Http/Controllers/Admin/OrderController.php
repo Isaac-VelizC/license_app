@@ -10,10 +10,12 @@ use App\Http\Requests\Admin\MarkOrderAsPaidRequest;
 use App\Http\Requests\Admin\StoreManualOrderRequest;
 use App\Http\Resources\OrderDetailResource;
 use App\Http\Resources\OrderResource;
-use App\Models\{App, Order};
+use App\Models\{App, Order, ProductVersion};
 use App\Services\{ManualSaleService, OrderService};
 use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Support\Facades\Storage;
 use Inertia\{Inertia, Response};
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
@@ -159,5 +161,43 @@ class OrderController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('La venta fue cancelada correctamente.')]);
 
         return redirect()->route('admin.order.index');
+    }
+
+
+    public function downloadInstaller(App $app): StreamedResponse
+    {
+        $productVersion = ProductVersion::query()
+            ->where('app_id', $app->id)
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereNull('released_at')
+                    ->orWhere('released_at', '<=', now());
+            })
+            ->orderByDesc('released_at')
+            ->first();
+
+        if (! $productVersion || ! $productVersion->file_path) {
+            abort(404, 'No hay una versión disponible para descargar.');
+        }
+
+        $disk = Storage::disk('local');
+
+        if (! $disk->exists($productVersion->file_path)) {
+            abort(404, 'El archivo instalador no está disponible.');
+        }
+
+        if ($disk->size($productVersion->file_path) <= 0) {
+            abort(404, 'El archivo instalador no es válido.');
+        }
+
+        return $disk->download(
+            $productVersion->file_path,
+            $productVersion->file_name ?: "{$app->slug}-Setup.exe",
+            [
+                'Content-Type' => 'application/octet-stream',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]
+        );
     }
 }

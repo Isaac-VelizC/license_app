@@ -60,7 +60,7 @@ class OrderApiController extends Controller
         return new PlanResource($plan);
     }
 
-    public function downloadTrial(App $app): StreamedResponse
+    /*public function downloadTrial(App $app): StreamedResponse
     {
         $productVersion = ProductVersion::query()
             ->where('app_id', $app->id)
@@ -86,5 +86,5 @@ class OrderApiController extends Controller
             $productVersion->file_path,
             $productVersion->file_name ?: "{$app->slug}-Setup.exe"
         );
-    }
+    }*/
 }
